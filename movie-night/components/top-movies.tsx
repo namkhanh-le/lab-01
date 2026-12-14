@@ -1,10 +1,12 @@
+
 import { getMovies, getVotes } from "@/lib/movies";
 
 export async function TopMovies() {
     const [movies, { votes, countedAt }] = await Promise.all([
-        getMovies({ cache: "no-store" }),
-        getVotes({ cache: "no-store" }),
+        getMovies(),
+        getVotes(),
     ]);
+
     const topMovies = [...votes]
         .sort((a, b) => b.count - a.count)
         .slice(0, 3);

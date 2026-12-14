@@ -1,4 +1,3 @@
-
 [
   { "id": 1, "title": "Spirited Away", "year": 2001, "genre": "Animation", "minutes": 125 },
   { "id": 2, "title": "Inception", "year": 2010, "genre": "Sci-Fi", "minutes": 148 },
