@@ -45,3 +45,17 @@ The two list requests use different caching options, so they are treated as sepa
 Suspense allows Next.js to send the initial HTML immediately. The slower TopMovies component continues rendering separately. -> first byte time increase only
 
 using Promise.all, both requests run concurrently instead of sequentially. That coupled with Suspense gets 1.5 for homepage and 0.1 for first byte time
+
+4. What happens when the Movie API is stopped?
+
+- /movies: still loads.
+ISR: the previously generated page can be served from the cache without contacting the API for this request.
+
+- /movies/2: still loads.
+SSG: the page was generated at build time.
+
+- /: The heading and Counting the votes... fallback appear briefly, then the page displays a server error. The terminal reports TypeError: fetch failed.
+SSR with streaming: the initial page content is streamed before the API-dependent component fails.
+
+/movies-client: displays "the movies could not be loaded. Is the Movie API running?"
+CSR: the browser attempts to fetch the movies from the API and displays the error state when the request fails.
