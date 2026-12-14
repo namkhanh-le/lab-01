@@ -25,6 +25,11 @@ export type VoteResults = {
   votes: Vote[];
   countedAt: string; // ISO 8601
 };
+export type ReviewInput = {
+  author: string;
+  rating: number;
+  text: string;
+};
 
 // A slow database, to keep the loading states visible: DEMO_LATENCY_MS=0 turns it off
 const LATENCY_MS = Number(process.env.DEMO_LATENCY_MS ?? 800);
