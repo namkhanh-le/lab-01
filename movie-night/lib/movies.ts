@@ -21,15 +21,21 @@ export type Vote = {
   count: number;
 };
 
+export type Review = {
+  id: number;
+  movieId: number;
+  author: string;
+  rating: number; // 1 to 5
+  text: string;
+  createdAt: string; // ISO 8601
+};
+
 export type VoteResults = {
   votes: Vote[];
   countedAt: string; // ISO 8601
 };
-export type ReviewInput = {
-  author: string;
-  rating: number;
-  text: string;
-};
+
+export type ReviewInput = Pick<Review, "author" | "rating" | "text">;
 
 // A slow database, to keep the loading states visible: DEMO_LATENCY_MS=0 turns it off
 const LATENCY_MS = Number(process.env.DEMO_LATENCY_MS ?? 800);
@@ -87,4 +93,42 @@ export async function addVote(movieId: number): Promise<Vote | undefined> {
   vote.count += 1;
   await write("votes.json", votes);
   return vote;
+}
+
+export async function getReviews(movieId: number): Promise<Review[]> {
+  return (await read<Review[]>("reviews.json")).filter((r) => r.movieId === movieId);
+}
+
+export async function createReview(movieId: number, input: ReviewInput): Promise<Review> {
+  const reviews = await read<Review[]>("reviews.json");
+  const review: Review = {
+    id: Math.max(0, ...reviews.map((r) => r.id)) + 1,
+    movieId,
+    ...input,
+    createdAt: new Date().toISOString(),
+  };
+  await write("reviews.json", [...reviews, review]);
+  return review;
+}
+
+// PUT replaces the author, the rating and the text. undefined: no such review for this movie
+export async function updateReview(
+  movieId: number,
+  reviewId: number,
+  input: ReviewInput,
+): Promise<Review | undefined> {
+  const reviews = await read<Review[]>("reviews.json");
+  const review = reviews.find((r) => r.id === reviewId && r.movieId === movieId);
+  if (!review) return undefined;
+  Object.assign(review, input);
+  await write("reviews.json", reviews);
+  return review;
+}
+
+export async function deleteReview(movieId: number, reviewId: number): Promise<boolean> {
+  const reviews = await read<Review[]>("reviews.json");
+  const remaining = reviews.filter((r) => !(r.id === reviewId && r.movieId === movieId));
+  if (remaining.length === reviews.length) return false;
+  await write("reviews.json", remaining);
+  return true;
 }
