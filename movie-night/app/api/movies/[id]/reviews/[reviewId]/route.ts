@@ -6,6 +6,7 @@ import {
   updateReview,
 } from "@/lib/movies";
 import { validateReviewInput } from "@/lib/validate";
+import { revalidatePath } from "next/cache";
 
 // PUT /api/movies/:id/reviews/:reviewId
 export async function PUT(
@@ -29,6 +30,7 @@ export async function PUT(
   try {
     const review = await updateReview(movieId, reviewId, result.data);
     if (!review) return jsonError(404, "Review not found");
+    revalidatePath(`/movies/${movieId}`);
     return Response.json(review);
   } catch (err) {
     return serverError(err);
@@ -51,6 +53,7 @@ export async function DELETE(
   try {
     const deleted = await deleteReview(movieId, reviewId);
     if (!deleted) return jsonError(404, "Review not found");
+    revalidatePath(`/movies/${movieId}`);
     return new Response(null, { status: 204 });
   } catch (err) {
     return serverError(err);

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { jsonError, readJson, serverError } from "@/lib/http";
 import { createReview, getReviews, parseId } from "@/lib/movies";
 import { validateReviewInput } from "@/lib/validate";
+import { revalidatePath } from "next/cache";
 
 // GET /api/movies/:id/reviews
 export async function GET(
@@ -34,6 +35,7 @@ export async function POST(
 
   try {
     const review = await createReview(id, result.data);
+    revalidatePath(`/movies/${id}`);
     return Response.json(review, { status: 201 });
   } catch (err) {
     return serverError(err);
