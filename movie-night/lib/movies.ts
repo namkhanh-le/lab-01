@@ -4,7 +4,7 @@
 // The pages and the Route Handlers call these functions on the server.
 // In session 9, Prisma replaces the JSON files: only this file changes.
 import "server-only";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cache } from "react";
 
@@ -38,6 +38,13 @@ async function read<T>(file: string): Promise<T> {
   return JSON.parse(await readFile(path.join(process.cwd(), "data", file), "utf8"));
 }
 
+async function write(file: string, data: unknown): Promise<void> {
+  await writeFile(
+    path.join(process.cwd(), "data", file),
+    JSON.stringify(data, null, 2) + "\n",
+  );
+}
+
 export async function getMovies(): Promise<Movie[]> {
   await wait(LATENCY_MS);
   return read<Movie[]>("movies.json");
@@ -57,4 +64,22 @@ export async function getVotes(): Promise<VoteResults> {
 // The id comes from the URL, so it is a string: "2" -> 2, "abc" or "2.5" -> null
 export function parseId(value: string): number | null {
   return /^[1-9]\d*$/.test(value) ? Number(value) : null;
+}
+
+// One more vote for a movie. undefined: no such movie
+export async function addVote(movieId: number): Promise<Vote | undefined> {
+  const movies = await read<Movie[]>("movies.json");
+  if (!movies.some((movie) => movie.id === movieId)) return undefined;
+
+  const votes = await read<Vote[]>("votes.json");
+  let vote = votes.find((v) => v.movieId === movieId);
+
+  if (!vote) {
+    vote = { movieId, count: 0 };
+    votes.push(vote);
+  }
+
+  vote.count += 1;
+  await write("votes.json", votes);
+  return vote;
 }
